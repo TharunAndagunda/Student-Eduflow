@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Study Materials</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            text-align: center;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #000000;
+            color: white;
+            padding: 10px 20px;
+            font-style: italic;
+            font-size: 30px;
+            margin: -20px;
+        }
+
+        .navbar a {
+            text-decoration: none;
+            color: white;
+            margin-right: 20px;
+            font-weight: bold;
+        }
+
+        .navbar a.home {
+            margin-right: auto;
+            margin-left: 20px;
+            font-style: normal;
+            text-decoration: underline;
+            font-size: 20px;
+        }
+
+        .navbar .email {
+            margin-right: auto;
+            margin-left: 20px;
+            font-style: normal;
+            font-size: 20px;
+        }
+
+        .logout-btn {
+    background-color: transparent;
+    color: rgb(255, 255, 255);
+    border: solid 2px #ffffff;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    position: relative;
+    font-size: 16px;
+    font-weight: bold;
+    transition: color 0.3s ease-in-out, border-color 0.3s ease-in-out;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1;
+}
+
+/* New animated stripe effect */
+.logout-btn::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -150%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent 40%, rgba(255, 255, 255, 0.6) 50%, transparent 60%);
+    transform: skewX(30deg);
+    transition: left 0.6s ease-in-out;
+    z-index: -1;
+}
+
+/* On hover, move the stripe effect */
+.logout-btn:hover::after {
+    left: 150%;
+}
+
+/* Subtle text and border effect */
+.logout-btn:hover {
+    color: #ffcc00;
+    border-color: #ffcc00;
+    background-color: transparent;
+}
+
+        .container {
+            max-width: 600px;
+            margin-top: 50px;
+            margin-left: auto;
+            margin-right: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        .subjects, .materials {
+            margin-top: 20px;
+        }
+
+        .subject-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 20px 0;
+            background: #ffffff;
+            color: rgb(0, 0, 0);
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 3px 3px black;
+            border: solid black 2px;
+        }
+
+        .subject-item:hover {
+            background: #000000;
+            color: white;
+            border: solid rgb(255, 255, 255) 2px;
+            transform: scale(1.08); /* Slightly enlarges the card */
+        }
+
+        .materials {
+            display: none;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+
+        .file-item a {
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            color: white;
+            background: #000000;
+        }
+
+        .file-item a.download {
+            background: #dc3545;
+        }
+
+        .back-btn {
+            background: #333;
+            color: white;
+            padding: 10px;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
+            border-radius: 5px;
+        }
+
+        .back-btn:hover {
+            background: #555;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="navbar">
+        <a href="#">Student EduFlow</a>
+        <a class="home" href="./student.html">Home
+            🏠︎
+        </a>
+        <span class="email"></span>
+        <a style="font-size: 20px;" href="#">Support</a>
+        <button class="logout-btn" onclick="window.location.href='index.html'">Logout</button>
+    </div>
+
+    <div class="container">
+        <h2>Student Study Materials</h2>
+
+        <!-- Subjects Section -->
+        <div id="subjectsContainer" class="subjects">
+            <h3>Select a Subject:</h3>
+            <div id="subjectsList"></div>
+        </div>
+
+        <!-- Materials Section -->
+        <div id="materialsContainer" class="materials">
+            <h3 id="selectedSubject"></h3>
+            <div id="fileList"></div>
+            <button class="back-btn" onclick="goBack()">Back to Subjects</button>
+        </div>
+    </div>
+
+    <script>
+        const emailSpan = document.querySelector(".email"); // Select the email span
+
+// Set the email from local storage
+const email = localStorage.getItem('email'); // Assuming the email is stored with the key 'email'
+if (email) {
+    emailSpan.textContent = email; // Set the email span text
+} else {
+    emailSpan.textContent = "Email not found"; // Fallback if email is not in local storage
+}
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const apiBaseUrl = 'http://localhost:3000/api/materials';
+            const studentBranch = localStorage.getItem('branch');
+            const studentYear = localStorage.getItem('year');
+
+            const subjectsContainer = document.getElementById('subjectsContainer');
+            const materialsContainer = document.getElementById('materialsContainer');
+            const selectedSubjectHeading = document.getElementById('selectedSubject');
+            const fileList = document.getElementById('fileList');
+            const subjectsList = document.getElementById('subjectsList');
+
+            async function fetchSubjects() {
+                if (!studentBranch || !studentYear) {
+                    subjectsList.innerHTML = "<p>Branch and year information is missing.</p>";
+                    return;
+                }
+
+                try {
+                    console.log(studentBranch, studentYear)
+                    const response = await fetch(`${apiBaseUrl}?branch=${studentBranch}&year=${studentYear}`);
+                    const data = await response.json();
+
+                    if (data.length === 0) {
+                        subjectsList.innerHTML = "<p>No subjects found for the selected branch and year.</p>";
+                        return;
+                    }
+
+                    const uniqueSubjects = [...new Set(data.map(item => item.subject))];
+                    subjectsList.innerHTML = ''; // Clear existing list
+
+                    uniqueSubjects.forEach(subject => {
+                        const subjectItem = document.createElement('div');
+                        subjectItem.classList.add("subject-item");
+                        subjectItem.innerHTML = `<span>${subject}</span> <span>➜</span>`;
+                        subjectItem.onclick = () => fetchStudyMaterials(subject);
+                        subjectsList.appendChild(subjectItem);
+                    });
+
+                } catch (error) {
+                    console.error("Error fetching subjects:", error);
+                    subjectsList.innerHTML = "<p>Error loading subjects.</p>";
+                }
+            }
+
+            async function fetchStudyMaterials(subject) {
+                selectedSubjectHeading.textContent = subject;
+                subjectsContainer.style.display = "none";
+                materialsContainer.style.display = "block";
+                fileList.innerHTML = "<p>Loading...</p>";
+
+                try {
+                    const response = await fetch(`${apiBaseUrl}?branch=${studentBranch}&year=${studentYear}`);
+                    const data = await response.json();
+                    
+                    const subjectMaterials = data.filter(item => item.subject === subject);
+                    
+                    if (subjectMaterials.length === 0) {
+                        fileList.innerHTML = "<p>No study materials available.</p>";
+                        return;
+                    }
+
+                    fileList.innerHTML = "";
+                    subjectMaterials.forEach(material => {
+                        const fileDiv = document.createElement('div');
+                        fileDiv.classList.add("file-item");
+                        fileDiv.innerHTML = `
+                        
+                            <span>${material.fileName}</span>
+                            <a href="${apiBaseUrl}/view/${material.id}" target="_blank">View</a>
+                            <a href="${apiBaseUrl}/download/${material.id}" class="download" download>Download</a>
+                        `;
+                        fileList.appendChild(fileDiv);
+                    });
+                } catch (error) {
+                    console.error("Error fetching materials:", error);
+                    fileList.innerHTML = "<p>Error loading study materials.</p>";
+                }
+            }
+
+            fetchSubjects();
+        });
+
+        function goBack() {
+                materialsContainer.style.display = "none";
+                subjectsContainer.style.display = "block";
+            }
+    </script>
+
+</body>
+
+</html>
